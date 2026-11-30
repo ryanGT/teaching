@@ -7,6 +7,19 @@ import pyperclip
 git_root = os.path.expanduser("~/instructor_git_345/")
 images_root = os.path.join(git_root, "345_images")
 facweb_images_root = "https://faculty.gvsu.edu/kraussry/345_images"
+lect_root = os.path.join(git_root, "lecture_345")
+
+
+def find_latest_lecture_path():
+    prev_path = None
+    for i in range(1,100):
+        folder_pat = "class_%0.2i_*" % i
+        full_pat = os.path.join(lect_root, folder_pat)
+        try:
+            match = rwkos.find_one_glob(full_pat)
+        except:
+            return prev_path
+        prev_path = match 
 
 
 def html_str_to_relpath(img_path):
@@ -43,8 +56,10 @@ def save_345_image(fn, chapter=2):
     return html_str
 
 
-def find_image_match_list(pat, chapter=None):
-    if chapter is not None:
+def find_image_match_list(pat, chapter=None, myroot=None):
+    if myroot is not None:
+        folder_path = myroot
+    elif chapter is not None:
         folder = "chapter_%i" % chapter
         folder_path = os.path.join(images_root, folder)
     else:
@@ -54,31 +69,81 @@ def find_image_match_list(pat, chapter=None):
     return mylist
 
 
+def __handle_one_img_path(img_path):
+    curdir = os.getcwd()
+    rp = relpath.relpath(img_path, curdir)
+    img_str = '<img src="%s" width=800px>' % rp
+    return img_str
+
 
 def _handle_image_list(mylist):
     if len(mylist) > 1:
         return mylist
     elif len(mylist) == 1:
-        img_path = mylist[0]
-        curdir = os.getcwd()
-        rp = relpath.relpath(img_path, curdir)
-        img_str = '<img src="%s" width=800px>' % rp
         #html_str = html_str_to_relpath(img_path)
         #return html_str
+        img_str = __handle_one_img_path(mylist[0])
         pyperclip.copy(img_str)
         print(img_str)
     else:
         return None
 
 
-def find_image_345(pat, chapter=None):
-    mylist = find_image_match_list(pat, chapter)
+def find_image_345(pat, chapter=None, myroot=None):
+    mylist = find_image_match_list(pat, chapter, myroot=myroot)
     return _handle_image_list(mylist)
 
 
 def find_image_here_or_below(pat):
     mylist = rwkos.glob_all_subdirs('.',pat)
     return _handle_image_list(mylist)
+
+
+def create_slide_local_image(pat, title, text_above="", \
+                    text_below="", fig_height=None):
+    mylist = rwkos.glob_all_subdirs('.',pat)
+    if len(mylist) == 0:
+        return None
+    elif len(mylist) > 1:
+        return mylist
+
+    guess_height = 0.8
+
+    # if we made it this far, there is only one thing in mylist
+    img_str = img_str = __handle_one_img_path(mylist[0])
+    outlist = ["## %s" % title,'']
+    out = outlist.append
+    if text_above:
+        guess_height -= 0.1
+        out(text_above)
+        out('')
+
+    out(img_str)
+    if text_below:
+        guess_height -= 0.1
+
+    fh_pat = ":fh: %0.4g"
+    if fig_height:
+        myheight = fig_height
+    else:
+        myheight = guess_height
+    fh_str = fh_pat % myheight
+    out(fh_str)
+    out('')
+
+    if text_below:
+        out(text_below)
+        out('')
+    
+    print("outlist: %s" % outlist)
+    outstr = '\n'.join(outlist)
+    pyperclip.copy(outstr)
+    return outstr
+
+
+
+
+
 
 
 
